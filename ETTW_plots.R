@@ -5,6 +5,8 @@ library(rnaturalearth)
 library(rnaturalearthdata)
 library(stringr)
 
+world <- ne_countries(scale = "medium", returnclass = "sf") #for map plotting
+
 ##################
 #metadata
 ##########
@@ -416,6 +418,68 @@ axis(
   cex.axis = 0.8,
   line = 1   # fix overlap
 )
+
+#####################################
+#######map of pie charts of admixture 
+#####################################
+
+ngsADMIX_files <- list.files(
+  path = "/media/ssd/Bioinformatics/p_tridactylus_10/downstream_analyses/NGSadmix/NoMisaligned_samples/",
+  pattern = "qopt",
+  full.names = TRUE
+)
+
+k3_files <- ngsADMIX_files[grepl("k3", ngsADMIX_files)]
+
+data_k3 <- read.table(k3_files[1])
+
+# Give the two ancestry components names
+colnames(data_k3) <- c("K1", "K2","K3")
+meta_map_k3 <- meta_noMisaligned[match(samples_noMisaligned, meta_noMisaligned$strpID), ]
+
+# Add sample IDs in the ORIGINAL NGSadmix order
+ngsadmix_map_k3 <- data.frame(
+  sample = samples_noMisaligned,
+  K1 = data_k3$K1,
+  K2 = data_k3$K2,
+  K3 = data_k3$K3,
+  State_Province = meta_map_k3$State_Province,
+  longitude=meta_map_k3$longitude,
+  latitude=meta_map_k3$latitude
+)
+
+ggplot() +
+  geom_sf(
+    data = world,
+    fill = "grey100",
+    color = "grey50",
+    linewidth = 0.3
+  ) +
+  geom_scatterpie(
+    aes(
+      x = longitude,
+      y = latitude
+    ),
+    data = ngsadmix_map_k3,
+    cols = c("K1", "K2","K3"),
+    pie_scale = 0.35,
+    color = NA
+  ) +
+  scale_fill_manual(
+    values = c(
+      "K1" = "grey30",
+      "K2" = "grey60",
+      "K3" = "grey80"
+    ),
+    name = "Admixture proportion"
+  ) +
+  coord_sf(
+    xlim = c(30, 190),
+    ylim = c(47, 70),
+    expand = FALSE
+  ) +
+  theme_minimal()
+
 
 ################################
 ##evaluating the ngsadmix model 
